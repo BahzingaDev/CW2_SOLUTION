@@ -1,0 +1,80 @@
+name: CI
+
+on:
+  push:
+    branches: ["main"]
+  pull_request:
+    branches: ["main"]
+  workflow_dispatch:
+
+jobs:
+  backend:
+    name: Backend
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install -r requirements.txt
+
+      - name: Create CI environment
+        run: |
+          cat > .env <<'EOF'
+          SQLALCHEMY_DATABASE_URI="sqlite:///backend/instance/ci.db"
+          SECRET_KEY="ci-secret"
+          JWT_SECRET_KEY="ci-jwt-secret"
+          ENCRYPTION_KEY="K9oWKGRAVVDcYFGrTu_5v95A5JYKXLBKxqt-NnxifEY="
+          LOG_FILE_PATH="backend/logs/app_errors.log"
+          LOG_ALERT_FILE_PATH="backend/logs/app_security_alerts.log"
+          AUDIT_LOG_FILE_PATH="backend/logs/audit.log"
+          ACCESS_CONTROL_RULES="admin:read,write; user:read,write"
+          RATE_LIMITING=false
+          EOF
+
+      - name: Compile backend
+        run: python -m compileall backend
+
+      - name: Smoke test Flask app
+        run: |
+          python - <<'PY'
+          import sys
+          sys.path.insert(0, ".")
+          from backend.app import app
+          client = app.test_client()
+          response = client.get("/health")
+          assert response.status_code == 200
+          assert response.get_json()["status"] == "ok"
+          PY
+
+  frontend:
+    name: Frontend
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+          cache: "npm"
+          cache-dependency-path: frontend/package-lock.json
+
+      - name: Install dependencies
+        working-directory: frontend
+        run: npm ci
+
+      - name: Build frontend
+        working-directory: frontend
+        run: npm run build
+

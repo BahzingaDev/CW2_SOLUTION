@@ -1,0 +1,15 @@
+bandit
+bcrypt
+bleach
+cryptography
+email-validator
+Flask
+Flask-JWT-Extended
+flask-limiter
+Flask-SQLAlchemy
+pip-audit
+pydantic
+PyJWT==2.8.0
+pytest
+python-dotenv
+

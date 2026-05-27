@@ -1,0 +1,11 @@
+body {
+  min-width: 320px;
+}
+
+.note-content {
+  white-space: pre-wrap;
+}
+
+.card {
+  border-radius: 0.5rem;
+}
